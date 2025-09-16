@@ -1,0 +1,32 @@
+Notes, improvements & trade-offs
+
+Single-threaded io_context in server example — bump threads and use io_context::run() on multiple threads for higher throughput.
+
+Error handling is minimal — you should propagate and log errors and provide reconnection/backoff on the client side.
+
+Message size: currently limited by uint32_t framing; safe for most uses. Add max-message-size checks.
+
+Backpressure & flow-control: write queue is unbounded; consider limiting queue length per connection and dropping/pausing when overloaded.
+
+TLS: swap tcp::socket for ssl::stream<tcp::socket> and adapt handshake for secure connections.
+
+Authentication / Authorization: add handshake messages with tokens.
+
+Binary vs JSON: protocol is binary-friendly. If you prefer JSON, wrap payloads with JSON strings.
+
+Topic management: server keeps weak_ptrs to sessions to avoid leaks; sessions should remove themselves from topics on disconnect — current code relies on unsubscribe calls; you may want to cleanup on socket error/close (left as TODO).
+
+Scalability: this library is single-server. For horizontal scale, add a message broker (Kafka/Redis/Rabbit) or a cluster protocol.
+
+---------------
+If you want, I can:
+
+add automatic reconnection logic to Client,
+
+switch to standalone Asio (no Boost),
+
+add an example using threads and a production-ready server (pooling, graceful shutdown),
+
+extend protocol to include headers (topic metadata) and JSON payloads.
+
+Do you want me to also add a callback mechanism in Client and MultiClient so you can register your own handler for received messages (instead of just printing to std::cout)?
